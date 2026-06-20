@@ -1,0 +1,77 @@
+name: AVD Validate
+
+on:
+  pull_request:
+    paths:
+      - "labs/L3LS_EVPN/**"
+      - "requirements.txt"
+      - "requirements.yml"
+      - ".github/workflows/dev.yml"
+      - ".github/workflows/prod.yml"
+  push:
+    branches-ignore:
+      - main
+    paths:
+      - "labs/L3LS_EVPN/**"
+      - "requirements.txt"
+      - "requirements.yml"
+      - ".github/workflows/dev.yml"
+      - ".github/workflows/prod.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-intent:
+    name: Build and validate AVD intent
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      LAB_ADMIN_USER: ${{ secrets.LAB_ADMIN_USER }}
+      LAB_ADMIN_SHA512: ${{ secrets.LAB_ADMIN_SHA512 }}
+      LAB_ADMIN_SSH_KEY: ${{ secrets.LAB_ADMIN_SSH_KEY }}
+
+    defaults:
+      run:
+        working-directory: labs/L3LS_EVPN
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install Python packages
+        run: python -m pip install -r ../../requirements.txt
+
+      - name: Install Ansible collections
+        run: ansible-galaxy collection install -r ../../requirements.yml
+
+      - name: Build BR-WAN generated configs
+        run: make build-wan
+
+      - name: Build Site 1 intended configs
+        run: make build-site-1
+
+      - name: Build Site 2 intended configs
+        run: make build-site-2
+
+      - name: Generate ANTA catalogs without touching devices
+        run: make anta-dry-run-all
+
+      - name: Upload intended config artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: l3ls-evpn-intended-configs
+          path: |
+            labs/L3LS_EVPN/sites/site_1/intended/
+            labs/L3LS_EVPN/sites/site_2/intended/
+            labs/L3LS_EVPN/extra_configs/BR-WAN*.cfg
+            labs/L3LS_EVPN/sites/site_1/documentation/
+            labs/L3LS_EVPN/sites/site_2/documentation/
+          if-no-files-found: error

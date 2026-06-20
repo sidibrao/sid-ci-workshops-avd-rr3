@@ -3,6 +3,8 @@
 *.log
 __pycache__/
 *.pyc
+.DS_store
+.vscode/
 
 # Deployment backups are useful locally but noisy in Git.
 sites/*/config_backup/
@@ -14,5 +16,37 @@ sites/*/anta/
 
 # Local secrets/tokens
 .env
+.env.*
+!.env.example
 token
 *.token
+
+# Python environments
+.venv/
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Python/tool caches
+.cache/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Terraform local/runtime files
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+!.terraform.lock.hcl
