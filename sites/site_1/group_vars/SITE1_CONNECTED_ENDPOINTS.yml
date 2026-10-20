@@ -8,6 +8,10 @@ port_profiles:
     mode: access
     vlans: "20"
     spanning_tree_portfast: edge
+  - profile: PP-TRUNK-VLANS-10-20-30-40
+    mode: trunk
+    vlans: "10,20,30,40"
+    spanning_tree_portfast: edge
 
 servers:
 # --------------------------------------------------------#
@@ -19,7 +23,7 @@ servers:
       - endpoint_ports: [ eth3, eth4 ]
         switch_ports: [ Ethernet3, Ethernet3 ]
         switches: [ s1-leaf1, s1-leaf2 ]
-        profile: PP-VLAN10
+        profile: PP-TRUNK-VLANS-10-20-30-40
         port_channel:
           mode: active
 

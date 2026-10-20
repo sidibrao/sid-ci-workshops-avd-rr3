@@ -22,6 +22,7 @@ cv_verify_certs: false
 cv_settings:
   onprem_clusters:
     - name: atd-cvp
+      vrf: use_mgmt_interface_vrf
       servers:
         - name: 192.168.0.5
   terminattr:
@@ -30,14 +31,23 @@ cv_settings:
 # ============================================================
 # Management Settings — Management1 in VRF MGMT
 # ============================================================
+default_mgmt_method: oob
 mgmt_gateway: 192.168.0.1
 mgmt_interface_vrf: mgmt
 mgmt_interface: Management1
+
+management_eapi:
+  enabled: true
+  enable_https: true
+  vrfs:
+    - name: use_mgmt_interface_vrf
+      enabled: true
 
 # ============================================================
 # NTP Settings
 # ============================================================
 ntp_settings:
+  server_vrf: use_mgmt_interface_vrf
   servers:
     - name: 192.168.0.1
       iburst: true
@@ -49,6 +59,7 @@ dns_settings:
   domain: dns.google
   servers:
     - ip_address: 8.8.8.8
+      vrf: use_mgmt_interface_vrf
 # ============================================================
 # bfd for all Switches
 # ============================================================
@@ -64,38 +75,16 @@ underlay_routing_protocol: ebgp
 overlay_routing_protocol: ebgp
 
 # ============================================================
-# Step 1 - WAN/DCI L3 Edge Links
+# WAN/DCI Source of Truth
 # ============================================================
-# Leaf-side DCI links toward the BR-WAN routers.
-# These links provide underlay reachability between the EVPN gateway
-# loopbacks:
-#   s1-leaf2 Loopback0 10.250.1.4 <-> s2-leaf2 Loopback0 10.250.2.4
+# This lab uses split site inventories, while BR-WAN routers live in
+# extra_configs/inventory.yml. Because the BR-WAN nodes are outside each
+# site fabric inventory, the leaf-side WAN Ethernet12 config is modeled as
+# node-level structured_config in:
+#   sites/site_1/group_vars/SITE1_FABRIC.yml
+#   sites/site_2/group_vars/SITE2_FABRIC.yml
 #
-# The matching BR-WAN router snippets are generated from:
+# The BR-WAN router side is generated from:
 #   extra_configs/wan_vars.yml
 # with:
 #   make build-wan
-#
-# Step 2, the EVPN gateway overlay peering, is enabled per site in:
-#   sites/site_1/group_vars/SITE1_FABRIC.yml
-#   sites/site_2/group_vars/SITE2_FABRIC.yml
-l3_edge:
-  p2p_links_ip_pools:
-    - name: DCI_WAN_IP_POOL
-      ipv4_pool: 172.16.255.0/24
-  p2p_links_profiles:
-    - name: DCI_WAN_PROFILE
-      ip_pool: DCI_WAN_IP_POOL
-      include_in_underlay_protocol: true
-      mtu: 1500
-  p2p_links:
-    - id: 1
-      nodes: [ s1-leaf2, BR-WAN1 ]
-      interfaces: [ Ethernet12, Ethernet12 ]
-      as: [ 65101, 65401 ]
-      profile: DCI_WAN_PROFILE
-    - id: 2
-      nodes: [ s2-leaf2, BR-WAN2 ]
-      interfaces: [ Ethernet12, Ethernet12 ]
-      as: [ 65201, 65402 ]
-      profile: DCI_WAN_PROFILE
